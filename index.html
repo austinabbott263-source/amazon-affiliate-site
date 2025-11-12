@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Top Finds – Curated Amazon Picks</title>
+  <meta name="description" content="A clean, fast affiliate website template to curate and share top Amazon picks with search, filters, and built-in click tracking.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --card: #0f172a;
+      --muted: #94a3b8;
+    }
+    html { font-family: 'Inter', system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji"; }
+    .glass { backdrop-filter: blur(10px); background: rgba(15, 23, 42, .65); }
+    .ring-soft { box-shadow: 0 0 0 1px rgba(148, 163, 184, .15), 0 8px 30px rgba(0,0,0,.25); }
+    .gradient-text { background: linear-gradient(90deg, #60a5fa 0%, #a78bfa 50%, #34d399 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .squircle { border-radius: 1.25rem; }
+    .shadow-deep { box-shadow: 0 8px 30px rgba(2, 6, 23, .45); }
+    .btn { @apply inline-flex items-center justify-center rounded-xl px-4 py-2 text-sm font-semibold transition-all ring-soft; }
+    .btn-primary { @apply bg-indigo-500 text-white hover:bg-indigo-400 active:scale-[.98]; }
+    .btn-ghost { @apply bg-white/5 text-slate-200 hover:bg-white/10; }
+    .chip { @apply text-[11px] tracking-wide uppercase rounded-full px-2 py-1 bg-white/5 text-slate-300; }
+    .hidden-visually { position:absolute; left:-10000px; top:auto; width:1px; height:1px; overflow:hidden; }
+    .line-clamp-2 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  </style>
+  <!-- Basic JSON-LD for site & search -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "Top Finds",
+    "url": "https://example.com/",
+    "potentialAction": {
+      "@type": "SearchAction",
+      "target": {
+        "@type": "EntryPoint",
+        "urlTemplate": "https://example.com/?q={search_term_string}"
+      },
+      "query-input": "required name=search_term_string"
+    }
+  }
+  </script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen">
+  <!-- Announcement / Disclosure banner -->
+  <div id="banner" class="sticky top-0 z-50 w-full bg-emerald-900/25 text-emerald-200 border-b border-emerald-800/40">
+    <div class="mx-auto max-w-7xl px-4 py-2 text-center text-sm">
+      <span class="font-semibold">Affiliate disclosure:</span> As an Amazon Associate I earn from qualifying purchases. Links on this site are affiliate links.
+      <button id="dismissBanner" class="ml-3 underline decoration-dotted opacity-80 hover:opacity-100">dismiss</button>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <header class="mx-auto max-w-7xl px-4 pt-8 pb-6">
+    <div class="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4">
+      <div>
+        <h1 class="text-3xl sm:text-4xl font-extrabold leading-tight">
+          <span class="gradient-text">Top Finds</span>
+        </h1>
+        <p class="text-slate-300/80 mt-1">Curated picks that actually help. Fast, clean, and compliant with Amazon's rules.</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="openTag" class="btn btn-ghost">Set affiliate tag</button>
+        <button id="exportCsv" class="btn btn-ghost">Export clicks CSV</button>
+        <button id="toggleTheme" class="btn btn-primary" aria-pressed="false">Toggle theme</button>
+      </div>
+    </div>
+
+    <!-- Controls -->
+    <div class="mt-6 grid grid-cols-1 md:grid-cols-4 gap-3">
+      <div class="md:col-span-2">
+        <label class="hidden-visually" for="search">Search</label>
+        <div class="flex items-center gap-2 bg-white/5 squircle px-3 py-2 ring-soft">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true" class="opacity-70"><path d="M21 21l-4.3-4.3m1.8-5.2a7 7 0 11-14 0 7 7 0 0114 0z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <input id="search" type="search" placeholder="Search products, features, or ASIN…" class="flex-1 bg-transparent outline-none placeholder:text-slate-400" />
+        </div>
+      </div>
+      <div>
+        <label class="hidden-visually" for="category">Category</label>
+        <select id="category" class="w-full bg-white/5 squircle px-3 py-2 ring-soft">
+          <option value="all">All categories</option>
+        </select>
+      </div>
+      <div>
+        <label class="hidden-visually" for="sort">Sort</label>
+        <select id="sort" class="w-full bg-white/5 squircle px-3 py-2 ring-soft">
+          <option value="featured">Featured</option>
+          <option value="alpha">A → Z</option>
+          <option value="clicks">Most Clicked</option>
+          <option value="newest">Newest</option>
+        </select>
+      </div>
+    </div>
+  </header>
+
+  <!-- Product grid -->
+  <main class="mx-auto max-w-7xl px-4 pb-16">
+    <div id="emptyState" class="hidden text-center text-slate-400 py-20">No products match your filters yet. Try a different keyword or category.</div>
+    <div id="grid" class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"></div>
+  </main>
+
+  <!-- Compare drawer -->
+  <div id="compareBar" class="hidden fixed bottom-4 inset-x-0 z-50">
+    <div class="mx-auto max-w-5xl bg-slate-900/90 glass ring-soft squircle p-4">
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2 text-slate-300">
+          <strong class="mr-2">Compare</strong>
+          <div id="compareSlots" class="flex gap-2"></div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="openCompare" class="btn btn-ghost">Open</button>
+          <button id="clearCompare" class="btn btn-ghost">Clear</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="border-t border-white/10">
+    <div class="mx-auto max-w-7xl px-4 py-10 grid sm:grid-cols-2 gap-6 text-sm text-slate-300/80">
+      <div>
+        <p class="font-semibold">Top Finds</p>
+        <p class="mt-1">This site participates in the Amazon Services LLC Associates Program.
+          Always check current details on Amazon. We do not display live prices or ratings.</p>
+      </div>
+      <div class="sm:text-right space-y-1">
+        <a href="#" id="openDisclosure" class="underline decoration-dotted">Affiliate disclosure</a><br>
+        <a href="#" id="openPrivacy" class="underline decoration-dotted">Privacy policy</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Modals -->
+  <dialog id="tagModal" class="backdrop:bg-black/60 rounded-2xl w-full max-w-lg p-0">
+    <form method="dialog" class="bg-slate-900 text-slate-100 squircle p-6">
+      <div class="flex items-start justify-between">
+        <h2 class="text-xl font-bold">Affiliate settings</h2>
+        <button class="btn btn-ghost" value="cancel">✕</button>
+      </div>
+      <p class="text-slate-300 mt-2 text-sm">Enter your Amazon Associate ID (e.g., <code>yourtag-20</code>). We'll add it to every outbound Amazon link.</p>
+      <label class="block mt-4 text-sm">Associate tag
+        <input id="tagInput" class="mt-1 w-full bg-white/5 squircle px-3 py-2 ring-soft" placeholder="yourtag-20" />
+      </label>
+      <label class="block mt-3 text-sm">Optional subtag (for campaign-level tracking)
+        <input id="subtagInput" class="mt-1 w-full bg-white/5 squircle px-3 py-2 ring-soft" placeholder="winter-campaign" />
+      </label>
+      <div class="flex items-center justify-end gap-2 mt-6">
+        <button class="btn btn-ghost" value="cancel">Cancel</button>
+        <button id="saveTag" class="btn btn-primary" value="default">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="compareModal" class="backdrop:bg-black/60 rounded-2xl w-full max-w-3xl p-0">
+    <form method="dialog" class="bg-slate-900 text-slate-100 squircle p-6">
+      <div class="flex items-start justify-between">
+        <h2 class="text-xl font-bold">Compare products</h2>
+        <button class="btn btn-ghost" value="cancel">✕</button>
+      </div>
+      <div id="compareTable" class="mt-4 overflow-x-auto"></div>
+      <div class="text-right mt-6">
+        <button class="btn btn-primary" value="default">Close</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="legalModal" class="backdrop:bg-black/60 rounded-2xl w-full max-w-2xl p-0">
+    <form method="dialog" class="bg-slate-900 text-slate-100 squircle p-6">
+      <div class="flex items-start justify-between">
+        <h2 id="legalTitle" class="text-xl font-bold">Legal</h2>
+        <button class="btn btn-ghost" value="cancel">✕</button>
+      </div>
+      <div id="legalBody" class="prose prose-invert prose-sm mt-3 max-w-none"></div>
+      <div class="text-right mt-6">
+        <button class="btn btn-primary" value="default">Close</button>
+      </div>
+    </form>
+  </dialog>
+
+  <template id="cardTemplate">
+    <article class="group bg-slate-900/60 glass squircle p-3 shadow-deep hover:shadow-xl transition-all">
+      <div class="relative aspect-[4/3] overflow-hidden squircle ring-soft">
+        <img class="h-full w-full object-cover product-image" alt="" loading="lazy" />
+        <button class="absolute top-2 right-2 btn btn-ghost add-wishlist" title="Add to wishlist" aria-label="Add to wishlist">♡</button>
+        <span class="absolute bottom-2 left-2 chip product-category"></span>
+      </div>
+      <div class="mt-3 space-y-2">
+        <h3 class="font-semibold leading-snug line-clamp-2 product-title"></h3>
+        <p class="text-sm text-slate-300/80 line-clamp-2 product-desc"></p>
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <button class="btn btn-ghost text-xs copy-link">Copy link</button>
+            <button class="btn btn-ghost text-xs share-link">Share</button>
+          </div>
+          <div class="flex items-center gap-2">
+            <button class="btn btn-ghost text-xs compare-toggle">Compare</button>
+            <a class="btn btn-primary cta" target="_blank" rel="nofollow sponsored noopener">View on Amazon</a>
+          </div>
+        </div>
+      </div>
+    </article>
+  </template>
+
+  <script>
+    // ====== "CMS" — edit your product data here ======
+    // IMPORTANT: Don't include prices or review counts unless you use Amazon's PA-API to keep them fresh.
+    // Add new items by copying the object shape below. Use Unsplash or your own images.
+    const PRODUCTS = [
+      {
+        asin: "B0EXAMPLE1",
+        title: "Wireless Noise-Canceling Headphones",
+        desc: "Lightweight over-ear design with long battery life and fast charge. Great for travel, focus, and workouts.",
+        category: "Tech",
+        features: ["Bluetooth 5.3", "ANC", "30h battery", "USB-C"],
+        img: "https://images.unsplash.com/photo-1518443895914-6f7f7d84b76f?q=80&w=1200&auto=format&fit=crop",
+        baseUrl: "https://www.amazon.com/dp/B0EXAMPLE1"
+      },
+      {
+        asin: "B0EXAMPLE2",
+        title: "Smart Home LED Light Strip (16.4ft)",
+        desc: "Custom scenes, music-sync, and routines. Easy peel-and-stick install behind TVs, desks, or shelves.",
+        category: "Home",
+        features: ["App control", "Voice assistant", "Cut-to-fit"],
+        img: "https://images.unsplash.com/photo-1496302662116-85c67b2d64e6?q=80&w=1200&auto=format&fit=crop",
+        baseUrl: "https://www.amazon.com/dp/B0EXAMPLE2"
+      },
+      {
+        asin: "B0EXAMPLE3",
+        title: "Stainless Insulated Tumbler (40oz)",
+        desc: "Keeps drinks cold all day. Straw + lid included. Fits most cup holders.",
+        category: "Outdoors",
+        features: ["BPA-free", "Dishwasher safe", "Sweat-proof"],
+        img: "https://images.unsplash.com/photo-1600172454284-c1ab0aaf75fa?q=80&w=1200&auto=format&fit=crop",
+        baseUrl: "https://www.amazon.com/dp/B0EXAMPLE3"
+      },
+      {
+        asin: "B0EXAMPLE4",
+        title: "Adjustable Dumbbells (Pair)",
+        desc: "Space-saving design with quick weight changes. Perfect for home workouts.",
+        category: "Fitness",
+        features: ["5–52.5 lb", "Quick dial", "Compact"],
+        img: "https://images.unsplash.com/photo-1571731956672-ac9601ee0b48?q=80&w=1200&auto=format&fit=crop",
+        baseUrl: "https://www.amazon.com/dp/B0EXAMPLE4"
+      },
+      {
+        asin: "B0EXAMPLE5",
+        title: "Mechanical Keyboard (Hot-Swappable)",
+        desc: "Tactile typing with customizable switches. Per-key RGB and aluminum top plate.",
+        category: "Tech",
+        features: ["USB-C", "Hotswap", "N-key rollover"],
+        img: "https://images.unsplash.com/photo-1517336714731-489689fd1ca8?q=80&w=1200&auto=format&fit=crop",
+        baseUrl: "https://www.amazon.com/dp/B0EXAMPLE5"
+      },
+      {
+        asin: "B0EXAMPLE6",
+        title: "Cordless Handheld Vacuum",
+        desc: "Powerful suction in a compact body. Great for cars, desks, and quick cleanups.",
+        category: "Home",
+        features: ["Rechargeable", "HEPA filter", "Lightweight"],
+        img: "https://images.unsplash.com/photo-1595178483141-c3f0b86cf1b0?q=80&w=1200&auto=format&fit=crop",
+        baseUrl: "https://www.amazon.com/dp/B0EXAMPLE6"
+      },
+      {
+        asin: "B0EXAMPLE7",
+        title: "4K Action Camera",
+        desc: "Stabilized 4K video with waterproof housing. Perfect for travel and sports.",
+        category: "Outdoors",
+        features: ["4K60", "EIS", "Waterproof case"],
+        img: "https://images.unsplash.com/photo-1511469054436-c7dedf24b04b?q=80&w=1200&auto=format&fit=crop",
+        baseUrl: "https://www.amazon.com/dp/B0EXAMPLE7"
+      },
+      {
+        asin: "B0EXAMPLE8",
+        title: "Massage Gun",
+        desc: "Relieve soreness with quiet percussive therapy. Multiple heads and speeds.",
+        category: "Fitness",
+        features: ["Quiet", "Long battery", "Carrying case"],
+        img: "https://images.unsplash.com/photo-1599050751795-5cda1274eaf0?q=80&w=1200&auto=format&fit=crop",
+        baseUrl: "https://www.amazon.com/dp/B0EXAMPLE8"
+      }
+    ];
+
+    // ====== Helpers & state ======
+    const $ = (s, root=document) => root.querySelector(s);
+    const $$ = (s, root=document) => Array.from(root.querySelectorAll(s));
+
+    const state = {
+      tag: localStorage.getItem('affiliateTag') || 'yourtag-20',
+      subtag: localStorage.getItem('affiliateSubtag') || '',
+      search: new URLSearchParams(location.search).get('q') || '',
+      category: 'all',
+      sort: 'featured',
+      compare: new Set(),
+      wishlist: new Set(JSON.parse(localStorage.getItem('wishlist') || '[]')),
+      analytics: JSON.parse(localStorage.getItem('clicks') || '{}'),
+    };
+
+    function saveWishlist() {
+      localStorage.setItem('wishlist', JSON.stringify([...state.wishlist]));
+    }
+
+    function saveAnalytics() {
+      localStorage.setItem('clicks', JSON.stringify(state.analytics));
+    }
+
+    function asAffiliate(url) {
+      try {
+        const u = new URL(url);
+        // Always ensure tag + recommended sponsored rel on links
+        const params = u.searchParams;
+        params.set('tag', state.tag);
+        if (state.subtag) params.set('ascsubtag', state.subtag);
+        // Keep it simple; avoid adding price-related params
+        return u.toString();
+      } catch (e) {
+        return url + (url.includes('?') ? '&' : '?') + 'tag=' + encodeURIComponent(state.tag) + (state.subtag ? ('&ascsubtag=' + encodeURIComponent(state.subtag)) : '');
+      }
+    }
+
+    function recordClick(asin) {
+      state.analytics[asin] = (state.analytics[asin] || 0) + 1;
+      saveAnalytics();
+    }
+
+    function exportClicksCSV() {
+      const rows = [['asin','title','clicks']];
+      for (const p of PRODUCTS) {
+        rows.push([p.asin, p.title.replaceAll(',', ' '), state.analytics[p.asin] || 0]);
+      }
+      const csv = rows.map(r => r.join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'affiliate-clicks.csv'; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function categoriesFromProducts(items) {
+      return ['all', ...Array.from(new Set(items.map(i => i.category))).sort()];
+    }
+
+    function applyFilters(items) {
+      const q = state.search.trim().toLowerCase();
+      let out = items.filter(p => {
+        const matchesSearch = !q || [p.title, p.desc, p.features?.join(' '), p.category, p.asin].join(' ').toLowerCase().includes(q);
+        const matchesCat = state.category === 'all' || p.category === state.category;
+        return matchesSearch && matchesCat;
+      });
+
+      switch (state.sort) {
+        case 'alpha': out.sort((a,b)=> a.title.localeCompare(b.title)); break;
+        case 'clicks': out.sort((a,b)=> (state.analytics[b.asin]||0) - (state.analytics[a.asin]||0)); break;
+        case 'newest': out = out.slice().reverse(); break; // assumes newer items appended last
+        case 'featured': default: break;
+      }
+      return out;
+    }
+
+    function renderCategories() {
+      const select = $('#category');
+      select.innerHTML = '';
+      for (const c of categoriesFromProducts(PRODUCTS)) {
+        const opt = document.createElement('option');
+        opt.value = c; opt.textContent = c[0].toUpperCase() + c.slice(1);
+        select.appendChild(opt);
+      }
+    }
+
+    function renderGrid() {
+      const grid = $('#grid');
+      grid.innerHTML = '';
+      const items = applyFilters(PRODUCTS);
+      $('#emptyState').classList.toggle('hidden', items.length !== 0);
+
+      const tpl = $('#cardTemplate');
+      for (const p of items) {
+        const node = tpl.content.cloneNode(true);
+        const card = node.querySelector('article');
+        card.dataset.asin = p.asin;
+
+        node.querySelector('.product-image').src = p.img;
+        node.querySelector('.product-image').alt = p.title;
+        node.querySelector('.product-category').textContent = p.category;
+        node.querySelector('.product-title').textContent = p.title;
+        node.querySelector('.product-desc').textContent = p.desc;
+
+        const a = node.querySelector('.cta');
+        a.href = asAffiliate(p.baseUrl);
+        a.addEventListener('click', ()=> recordClick(p.asin));
+
+        const copyBtn = node.querySelector('.copy-link');
+        copyBtn.addEventListener('click', async ()=> {
+          await navigator.clipboard.writeText(a.href);
+          copyBtn.textContent = 'Copied!';
+          setTimeout(()=> copyBtn.textContent = 'Copy link', 1200);
+        });
+
+        const shareBtn = node.querySelector('.share-link');
+        shareBtn.addEventListener('click', async ()=> {
+          const data = { title: p.title, text: p.desc, url: a.href };
+          if (navigator.share) { try { await navigator.share(data); } catch(e){} }
+          else { await navigator.clipboard.writeText(a.href); }
+        });
+
+        const wishBtn = node.querySelector('.add-wishlist');
+        const inList = state.wishlist.has(p.asin);
+        wishBtn.textContent = inList ? '♥' : '♡';
+        wishBtn.setAttribute('aria-pressed', inList);
+        wishBtn.addEventListener('click', ()=>{
+          if (state.wishlist.has(p.asin)) state.wishlist.delete(p.asin); else state.wishlist.add(p.asin);
+          saveWishlist(); renderGrid();
+        });
+
+        const compBtn = node.querySelector('.compare-toggle');
+        compBtn.addEventListener('click', ()=> toggleCompare(p.asin));
+
+        grid.appendChild(node);
+      }
+    }
+
+    function toggleCompare(asin) {
+      if (state.compare.has(asin)) state.compare.delete(asin); else state.compare.add(asin);
+      renderCompareBar();
+    }
+
+    function renderCompareBar() {
+      const bar = $('#compareBar');
+      const slots = $('#compareSlots');
+      slots.innerHTML = '';
+      for (const asin of state.compare) {
+        const p = PRODUCTS.find(x=>x.asin===asin);
+        const pill = document.createElement('div');
+        pill.className = 'chip flex items-center gap-2';
+        pill.innerHTML = `<span>${p.title}</span><button class="ml-1" aria-label="Remove" title="Remove">✕</button>`;
+        pill.querySelector('button').addEventListener('click', ()=> toggleCompare(asin));
+        slots.appendChild(pill);
+      }
+      bar.classList.toggle('hidden', state.compare.size === 0);
+    }
+
+    function openCompare() {
+      const body = $('#compareTable');
+      const items = [...state.compare].map(a=> PRODUCTS.find(p=>p.asin===a));
+      if (items.length === 0) { $('#compareModal').close(); return; }
+      const cols = items.map(p=> `
+        <th class="px-3 py-2 text-left border-b border-white/10">${p.title}</th>
+      `).join('');
+      function row(label, getter) {
+        return `<tr>
+          <td class="px-3 py-2 font-medium text-slate-300 border-b border-white/10">${label}</td>
+          ${items.map(p=> `<td class="px-3 py-2 border-b border-white/10">${getter(p)}</td>`).join('')}
+        </tr>`;
+      }
+      const featuresMax = Math.max(...items.map(p=> (p.features||[]).length));
+      const rows = [
+        `<table class="min-w-full text-sm">
+           <thead><tr><th class="px-3 py-2"></th>${cols}</tr></thead>
+           <tbody>
+             ${row('ASIN', p=> p.asin)}
+             ${row('Category', p=> p.category)}
+             ${row('Key features', p=> (p.features||[]).join(', '))}
+           </tbody>
+         </table>`
+      ];
+      body.innerHTML = rows.join('');
+      $('#compareModal').showModal();
+    }
+
+    // ====== UI wiring ======
+    function initControls() {
+      $('#search').value = state.search;
+      $('#search').addEventListener('input', (e)=>{ state.search = e.target.value; renderGrid(); updateQueryString(); });
+      $('#category').addEventListener('change', (e)=>{ state.category = e.target.value; renderGrid(); });
+      $('#sort').addEventListener('change', (e)=>{ state.sort = e.target.value; renderGrid(); });
+
+      $('#openTag').addEventListener('click', ()=> { $('#tagModal').showModal(); $('#tagInput').value = state.tag; $('#subtagInput').value = state.subtag; });
+      $('#saveTag').addEventListener('click', (e)=>{
+        e.preventDefault();
+        state.tag = ($('#tagInput').value || 'yourtag-20').trim();
+        state.subtag = ($('#subtagInput').value || '').trim();
+        localStorage.setItem('affiliateTag', state.tag);
+        localStorage.setItem('affiliateSubtag', state.subtag);
+        $('#tagModal').close();
+        // re-render to refresh links
+        renderGrid();
+      });
+
+      $('#openCompare').addEventListener('click', openCompare);
+      $('#clearCompare').addEventListener('click', ()=> { state.compare.clear(); renderCompareBar(); });
+
+      $('#exportCsv').addEventListener('click', exportClicksCSV);
+
+      $('#toggleTheme').addEventListener('click', ()=>{
+        const d = document.documentElement;
+        const dark = !d.classList.contains('light');
+        d.classList.toggle('light', dark);
+        $('#toggleTheme').setAttribute('aria-pressed', String(!dark));
+      });
+
+      $('#dismissBanner').addEventListener('click', ()=> $('#banner').classList.add('hidden'));
+
+      // Legal modals
+      const disclosureHtml = `
+        <p><strong>Affiliate Disclosure</strong></p>
+        <p>This website participates in the Amazon Services LLC Associates Program. As an Amazon Associate, we earn from qualifying purchases. We do not display live prices or review counts on this site. For current information, always refer to Amazon.</p>
+        <p>Links to Amazon are marked as <code>rel="nofollow sponsored"</code> and open in a new tab.</p>`;
+      const privacyHtml = `
+        <p><strong>Privacy Policy (Simple)</strong></p>
+        <p>We use anonymous, first‑party, cookie‑less click counts stored in your browser (localStorage) to see which products are popular. We do not collect personal information. If you contact us by email, we will only use your email to reply.</p>
+        <p>You can clear your data by clearing your browser storage for this site.</p>`;
+      $('#openDisclosure').addEventListener('click', (e)=>{ e.preventDefault(); $('#legalTitle').textContent='Affiliate disclosure'; $('#legalBody').innerHTML = disclosureHtml; $('#legalModal').showModal(); });
+      $('#openPrivacy').addEventListener('click', (e)=>{ e.preventDefault(); $('#legalTitle').textContent='Privacy policy'; $('#legalBody').innerHTML = privacyHtml; $('#legalModal').showModal(); });
+    }
+
+    function updateQueryString() {
+      const params = new URLSearchParams(location.search);
+      if (state.search) params.set('q', state.search); else params.delete('q');
+      history.replaceState({}, '', `${location.pathname}?${params.toString()}`);
+    }
+
+    // ====== Boot ======
+    function boot() {
+      renderCategories();
+      initControls();
+      renderGrid();
+      renderCompareBar();
+    }
+
+    document.addEventListener('DOMContentLoaded', boot);
+  </script>
+</body>
+</html>
+
